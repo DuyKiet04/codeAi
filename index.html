@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css"
+      integrity="sha512-2SwdPD6INVrV/lHTZbO2nodKhrnDdJK9/kg2XD1r9uGqPo1cUbujc+IYdlYdEErWNu69gVcYgdxlmVmzTWnetw=="
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WebApp Nhận Diện Khẩu Trang</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Poppins", sans-serif;
+        background: radial-gradient(circle at top, #0a0f24, #162447, #1f4068);
+        min-height: 100vh;
+        color: white;
+        overflow-x: hidden;
+        padding: 20px;
+      }
+
+      .wrapper {
+        max-width: 1200px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-height: 100vh;
+      }
+
+      /* --------------header------------------------------ */
+      .header {
+        margin-bottom: 2rem;
+        text-align: center;
+        width: 100%;
+      }
+
+      h1 {
+        font-size: 2.5rem;
+        margin-bottom: 1rem;
+        font-weight: 700;
+        letter-spacing: 1px;
+        background: linear-gradient(90deg, #00e0ff, #0072ff, #00e0ff);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-size: 200% auto;
+        animation: shimmer 3s linear infinite;
+        text-shadow: 0 0 20px rgba(0, 183, 255, 0.5);
+      }
+
+      .subtitle {
+        font-size: 1.1rem;
+        color: #a0c8ff;
+        max-width: 600px;
+        margin: 0 auto;
+        line-height: 1.6;
+      }
+
+      /* Khung camera*/
+      #container {
+        position: relative;
+        width: 100%;
+        max-width: 800px;
+        margin: 0 auto;
+        aspect-ratio: 4/3;
+        border-radius: 22px;
+        overflow: hidden;
+        border: 1.8px solid rgba(255, 255, 255, 0.15);
+        box-shadow: 0 10px 30px rgba(0, 255, 255, 0.25),
+          0 0 0 1px rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(8px);
+        background: rgba(255, 255, 255, 0.06);
+        animation: fadeIn 1.2s ease;
+        transition: all 0.3s ease;
+      }
+
+      #container:hover {
+        box-shadow: 0 15px 40px rgba(0, 255, 255, 0.4),
+          0 0 0 1px rgba(255, 255, 255, 0.1);
+      }
+
+      #videoElement,
+      #canvasOverlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: inherit;
+      }
+
+      /* ===== NÚT TRÒN ===== */
+      .buttons {
+        margin-top: 2.5rem;
+        display: flex;
+        justify-content: center;
+        gap: 2rem;
+        flex-wrap: wrap;
+      }
+
+      .buttons button {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        border: none;
+        font-size: 26px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        background: linear-gradient(145deg, #0f2027, #203a43);
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4),
+          inset 0 2px 4px rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(8px);
+        transition: all 0.35s ease;
+        position: relative;
+        overflow: hidden;
+      }
+
+      /* Hiệu ứng ánh sáng nhẹ chạy qua */
+      .buttons button::before {
+        content: "";
+        position: absolute;
+        width: 150%;
+        height: 150%;
+        background: linear-gradient(
+          130deg,
+          rgba(255, 255, 255, 0.15),
+          transparent 70%
+        );
+        top: -50%;
+        left: -75%;
+        transform: rotate(25deg);
+        transition: 0.6s;
+      }
+
+      .buttons button:hover::before {
+        left: 120%;
+      }
+
+      .buttons button:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 30px rgba(0, 0, 0, 0.5),
+          inset 0 2px 4px rgba(255, 255, 255, 0.3);
+      }
+
+      /* Hiệu ứng nhấn */
+      .buttons button:active {
+        transform: scale(0.92);
+        box-shadow: 0 6px 12px rgba(0, 0, 0, 0.6);
+      }
+
+      /* Riêng nút Start & Stop */
+      #btnStart {
+        background: linear-gradient(135deg, #00e676, #00c853);
+      }
+
+      #btnStop {
+        background: linear-gradient(135deg, #ff5252, #d50000);
+      }
+
+      /* ===== TRẠNG THÁI ===== */
+      #status {
+        margin-top: 2rem;
+        font-size: 1.1rem;
+        text-align: center;
+        color: #e3f2fd;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 14px;
+        padding: 15px 25px;
+        backdrop-filter: blur(5px);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+        width: 100%;
+        max-width: 500px;
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+      }
+
+      #status::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          rgba(255, 255, 255, 0.1),
+          transparent
+        );
+        transition: left 0.5s;
+      }
+
+      #status.active::before {
+        left: 100%;
+      }
+
+      /* ===== HIỆU ỨNG ===== */
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes fadeInDown {
+        from {
+          opacity: 0;
+          transform: translateY(-20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes fadeInUp {
+        from {
+          opacity: 0;
+          transform: translateY(15px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes shimmer {
+        0% {
+          background-position: -200% center;
+        }
+        100% {
+          background-position: 200% center;
+        }
+      }
+
+      /* ===== FOOTER ===== */
+      footer {
+        margin-top: auto;
+        padding: 2rem 0 1rem;
+        text-align: center;
+        color: #a0c8ff;
+        font-size: 0.9rem;
+        width: 100%;
+      }
+
+      /* ===== RESPONSIVE ===== */
+      @media (max-width: 1024px) {
+        h1 {
+          font-size: 2.2rem;
+        }
+
+        .buttons button {
+          width: 75px;
+          height: 75px;
+          font-size: 24px;
+        }
+      }
+
+      @media (max-width: 768px) {
+        h1 {
+          font-size: 1.8rem;
+        }
+
+        .subtitle {
+          font-size: 1rem;
+        }
+
+        .buttons button {
+          width: 70px;
+          height: 70px;
+          font-size: 22px;
+        }
+
+        #status {
+          font-size: 1rem;
+          padding: 12px 20px;
+        }
+      }
+
+      @media (max-width: 480px) {
+        body {
+          padding: 15px;
+        }
+
+        h1 {
+          font-size: 1.5rem;
+        }
+
+        .subtitle {
+          font-size: 0.9rem;
+        }
+
+        .buttons {
+          position: fixed;
+          bottom: 5vh;
+          left: 0;
+          width: 100%;
+          justify-content: space-around;
+          gap: 0;
+          padding: 0 20px;
+        }
+
+        .buttons button {
+          width: 65px;
+          height: 65px;
+          font-size: 20px;
+          box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+        }
+
+        #status {
+          position: fixed;
+          bottom: 16vh;
+          width: 90%;
+          max-width: none;
+          background: rgba(0, 0, 0, 0.3);
+          font-size: 0.95rem;
+          border-radius: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrapper">
+      <div class="header">
+        <h1>ỨNG DỤNG AI NHẬN DIỆN KHẨU TRANG</h1>
+        <p class="subtitle">Sản phẩm demo báo cáo cuối học kỳ</p>
+      </div>
+
+      <div id="container">
+        <video id="videoElement" autoplay playsinline></video>
+        <canvas id="canvasOverlay"></canvas>
+      </div>
+
+      <div class="buttons">
+        <button id="btnStart"><i class="fa-solid fa-play"></i></button>
+        <button id="btnStop"><i class="fa-solid fa-stop"></i></button>
+      </div>
+
+      <div id="status">Nhấn nút Play để bắt đầu nhận diện</div>
+
+      <footer>
+        <p>© 2025 Ứng dụng Nhận diện Khẩu trang | Nhóm 9 .</p>
+      </footer>
+    </div>
+
+    <script>
+      // --- 1. Lấy các đối tượng DOM ---
+      const video = document.getElementById("videoElement");
+      const canvas = document.getElementById("canvasOverlay");
+      const ctx = canvas.getContext("2d");
+      const statusEl = document.getElementById("status");
+      const btnStart = document.getElementById("btnStart");
+      const btnStop = document.getElementById("btnStop");
+
+      const WIDTH = 640;
+      const HEIGHT = 480;
+      canvas.width = WIDTH;
+      canvas.height = HEIGHT;
+
+      const tempCanvas = document.createElement("canvas");
+      tempCanvas.width = WIDTH;
+      tempCanvas.height = HEIGHT;
+      const tempCtx = tempCanvas.getContext("2d");
+
+      // Biến toàn cục để điều khiển vòng lặp
+      let isProcessing = false;
+      let videoStream = null; // Để lưu luồng webcam
+
+      // --- NÚT BẮT ĐẦU ---
+      btnStart.onclick = async () => {
+        if (isProcessing) return; // Đang chạy rồi
+
+        isProcessing = true;
+        statusEl.innerText = "Đang yêu cầu , chờ tý..";
+
+        try {
+          // Khởi động Webcam
+          videoStream = await navigator.mediaDevices.getUserMedia({
+            video: { width: WIDTH, height: HEIGHT },
+          });
+          video.srcObject = videoStream;
+          statusEl.innerText = " Đã xong .Đang nhận diện...";
+
+          // Bắt đầu vòng lặp xử lý
+          processFrameLoop();
+        } catch (err) {
+          console.error("Lỗi khi mở cam: ", err);
+          statusEl.innerText = "Lỗi: Không thể mở cam.";
+          isProcessing = false;
+        }
+      };
+
+      // --- NÚT DỪNG ---
+      btnStop.onclick = () => {
+        if (!isProcessing) return; // Đã dừng rồi
+
+        isProcessing = false;
+        statusEl.innerText = "Đã dừng , nhấn để chạy lại";
+
+        // Xóa hình vẽ
+        ctx.clearRect(0, 0, WIDTH, HEIGHT);
+
+        // Tắt webcam
+        if (videoStream) {
+          videoStream.getTracks().forEach((track) => track.stop());
+          video.srcObject = null;
+          videoStream = null;
+        }
+      };
+
+      // --- Vòng lặp chính ---
+      async function processFrameLoop() {
+        // Nếu nhấn DỪNG, vòng lặp sẽ tự hủy
+        if (!isProcessing) return;
+
+        if (video.readyState < video.HAVE_CURRENT_DATA) {
+          // Chờ video sẵn sàng
+          requestAnimationFrame(processFrameLoop);
+          return;
+        }
+
+        tempCtx.drawImage(video, 0, 0, WIDTH, HEIGHT);
+        const dataURL = tempCanvas.toDataURL("image/jpeg", 0.8);
+
+        try {
+          const response = await fetch("/predict", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ image: dataURL }),
+          });
+
+          if (!response.ok) throw new Error(`Server loi: ${response.status}`);
+
+          const results = await response.json();
+
+          // Xóa canvas
+          ctx.clearRect(0, 0, WIDTH, HEIGHT);
+
+          // Vẽ kết quả
+          results.forEach((res) => {
+            const [x, y, w, h] = res.box;
+            const label = `${res.label} (${res.confidence})`;
+            const color = res.color;
+
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 3;
+            ctx.strokeRect(x, y, w, h);
+
+            ctx.fillStyle = color;
+            ctx.font = "18px Arial";
+            const textWidth = ctx.measureText(label).width;
+            ctx.fillRect(x, y - 25, textWidth + 10, 25);
+
+            ctx.fillStyle = "white";
+            ctx.fillText(label, x + 5, y - 5);
+          });
+        } catch (err) {
+          console.error("Loi khi goi API: ", err);
+          statusEl.innerText = "Mất kết nối với server...";
+          // Tự động dừng nếu mất kết nối
+          btnStop.onclick(); // Gọi hàm Dừng
+        } finally {
+          // Chỉ gọi lại vòng lặp nếu vẫn đang ở chế độ "Chạy"
+          if (isProcessing) {
+            setTimeout(processFrameLoop, 200);
+          }
+        }
+      }
+    </script>
+  </body>
+</html>
